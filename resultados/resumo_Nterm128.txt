@@ -1,0 +1,15 @@
+CCO EXPLORER -- RESUMO MATEMATICO
+Arquivo:                  tree3D_Nterm128.vtk
+Pontos (V):               256
+Segmentos (E):            255
+Terminais (T):            128
+Bifurcacoes (B):          127
+Ponto de entrada:         0
+Lista da relacao:         255 pares ordenados (matriz 256 x 256 opcional)
+Comprimentos 3D:          min=0.0008415, medio=0.0054043, max=0.0146444
+Raios por segmento:       min=0.1454073, medio=0.3533890, max=1.2258493
+Relacao pai-filho:        255 pares ordenados (ex.: (0,52), (52,228))
+Recorrencia entre modelos: e_k = 2*e_{k-1} + 1 (e_0=31) => e_k = 32*2^k - 1
+Consulta modular (mod 7): |C0..C6| = [37,37,37,36,36,36,36] (soma=255)
+Trilha 1 (TCR mod 20==17): 12 segmentos | l_med=0.0053267 | r_med=0.3588772
+Validacao:                OK

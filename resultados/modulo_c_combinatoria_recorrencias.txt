@@ -1,0 +1,22 @@
+=== MODULO C1: TECNICAS DE CONTAGEM ===
+C1.1 Relacoes estruturais observadas nos 6 modelos:
+  B = T - 1 | |V| = 2T | |E| = 2T - 1 = B + T
+
+C1.2 Combinacao C(T, 2) - selecao de 2 terminais distintos (sem ordem/repeticao):
+  Nterm016 (T=16): C(16, 2) = 120
+  Nterm128 (T=128): C(128, 2) = 8128
+
+C1.3 Pares ordenados (b, t) - Principio Multiplicativo (B * T):
+  Nterm016 (B=15, T=16): 240
+  Nterm128 (B=127, T=128): 16256
+
+C1.4 Inclusao-exclusao geometrica 3D (Nterm128, |E|=255):
+  r_med = 0.2846929 | l_med = 0.0053098
+  |A| = 128 | |B| = 128 | |A inter B| = 42 | |A uniao B| = 214
+  Verificacao |A| + |B| - |A inter B| = 214 (VERIFICADA)
+
+=== MODULO C2: RECORRENCIAS E VALIDACAO ===
+Recorrencia 1 (segmentos): e_0 = 31, e_k = 2*e_{k-1} + 1 => e_k = 32*2^k - 1
+Recorrencia 2 (bifurcacoes): B_0 = 15, B_k = 2*B_{k-1} + 1 => B_k = 16*2^k - 1
+Relacoes estruturais associadas: B = T - 1 e |V| = 2T
+Confronto com os 6 modelos reais VTK: EXATO (0 divergencias)

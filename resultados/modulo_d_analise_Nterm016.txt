@@ -1,0 +1,26 @@
+=== MODULO D: RELACOES, REPRESENTACOES E PROPRIEDADES (Nterm016) ===
+D1/D2: |V| = 32 | |R| = 31 | |dom(R)| = 16 | |im(R)| = 31
+D3 Propriedades de R:
+  Reflexiva: NAO (contraexemplo: (0,0) fora de R)
+  Simetrica: NAO (contraexemplo: (0,6) in R, mas (6,0) not in R)
+  Antissimetrica: SIM (arvore orientada aciclica proximal->distal)
+  Transitiva: NAO (contraexemplo: (0,6) in R e (6,12) in R, mas (0,12) not in R)
+
+D4 Funcao pai p: V\{0} -> V:
+  E funcao bem definida? SIM (todo v in {1..31} possui grau_entrada = 1)
+
+D5 Fecho transitivo R+ (iterativo por ponto fixo) e ordem parcial <=:
+  Iteracoes ate estabilizar: 3
+  |R+| = 179 pares (31 diretos + 148 indiretos)
+  Exemplos de ancestralidade indireta verificados em R+:
+    (0, 1) in R+ \ R
+    (0, 2) in R+ \ R
+    (0, 3) in R+ \ R
+    (0, 4) in R+ \ R
+    (0, 5) in R+ \ R
+    (0, 7) in R+ \ R
+  Ordem parcial <= = R+ U {(v,v)}: reflexiva=SIM, antissimetrica=SIM, transitiva=SIM
+  Par incomparavel em <=: (1, 3) (nem 1 <= 3 nem 3 <= 1)
+
+D6 Relacao de equivalencia modular i ~ j <=> i == j (mod 7) em Nterm128:
+  Reflexiva=SIM, Simetrica=SIM, Transitiva=SIM, coincide com C0..C6=SIM

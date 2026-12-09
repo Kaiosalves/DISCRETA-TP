@@ -1,0 +1,21 @@
+=== MODULO B0: CLASSES MODULARES (m = 7, Nterm128) ===
+Total de segmentos |E|: 255
+Soma das classes: 255 | Particao valida: SIM
+Principio da casa dos pombos: teto(255/7) = 37 | max |Cj| = 37 (VERIFICADO)
+
+=== MODULO B1 (TRILHA 1): EUCLIDES + TEOREMA CHINES DO RESTO ===
+Sistema: i == 1 (mod 4), i == 2 (mod 5)
+mdc(4, 5) = 1 (coprimos)
+Congruencia equivalente: i == 17 (mod 20)
+
+Modelo tree3D_Nterm128.vtk (|E|=255):
+  Selecionados (direto): 12 | (equivalente): 12 | Coincidem: SIM
+  Comprimento medio: 0.0053267 | Raio medio: 0.3588772
+
+Modelo tree3D_Nterm512.vtk (|E|=1023):
+  Selecionados (direto): 51 | (equivalente): 51 | Coincidem: SIM
+  Comprimento medio: 0.0033259 | Raio medio: 0.2423017
+
+Nota (criterio de pertinencia): o identificador i depende da ordem de
+armazenamento no arquivo VTK e serve para consulta deterministica/reprodutivel,
+nao atribuindo propriedade fisiologica especial as classes.

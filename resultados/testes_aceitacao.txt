@@ -1,0 +1,9 @@
+[T1] PASSOU -- Leitura e validacao dos 6 arquivos VTK originais
+[T2] PASSOU -- Totais |V|, |E|, T, B e entrada=0 coincidem com a Tabela 1
+[T3] PASSOU -- Matriz pai-filho de Nterm016 32x32 com 31 entradas iguais a 1
+[T4] PASSOU -- Fecho transitivo R+ e ordem parcial <= de Nterm016 validados
+[T5] PASSOU -- Inclusao-exclusao fecha em Nterm128 (|A U B| = |A| + |B| - |A n B|)
+[T6] PASSOU -- Recorrencia e_k = 32*2^k - 1 e B_k = 16*2^k - 1 reproduzem os 6 VTK
+[T7] PASSOU -- Particao mod 7 (soma=255, pombos>=37) e Trilha 1 TCR (mod 20==17) conferidas
+
+Resumo dos testes: 7/7 aprovados.
