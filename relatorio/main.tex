@@ -1,0 +1,319 @@
+\documentclass{article}
+
+\input{setup}
+
+\begin{document}
+
+\CAPA{Trabalho Prático -- CCO Explorer}{BCC102 -- Matemática Discreta II}{Kaio Simões Alves}{Gabriel Lício Branquinho}{Vinícius Brandão de Souza Oliveira}
+
+\section{Introdução}
+
+Este relatório documenta o desenvolvimento do programa \textbf{CCO Explorer}, implementado em linguagem C (padrão C11), cujo propósito é ler modelos tridimensionais reais de árvores vasculares geradas pelo método \emph{Constrained Constructive Optimization} (CCO)~\cite{schreiner1993} e analisá-los por meio dos conceitos formais da disciplina BCC102 -- Matemática Discreta II~\cite{ufop2026}.
+
+Em vez de simular escoamento hemodinâmico contínuo ou utilizar estruturas de dados avançadas (como árvores binárias de Estruturas de Dados I), o desafio concentra-se na modelagem discreta, na programação elementar com vetores, matrizes, laços e funções, e na interpretação matemática rigorosa dos dados fornecidos nos seis arquivos VTK da coleção.
+
+\subsection{Especificações do problema}
+
+O sistema articula os quatro eixos da ementa em cinco módulos integrados:
+\begin{itemize}
+    \item \textbf{Módulo A (Modelagem e Validação):} ler os seis arquivos VTK ASCII (\texttt{Nterm016} a \texttt{Nterm512}), calcular comprimentos euclidianos 3D e pontos médios dos segmentos e validar pontos, conexões e raios.
+    \item \textbf{Módulo B (Teoria dos Números):} particionar os segmentos de \texttt{Nterm128} em classes modulares $\bmod 7$, aplicar o Princípio da Casa dos Pombos e implementar a \textbf{Trilha 1} (Algoritmo de Euclides e Teorema Chinês do Resto) em \texttt{Nterm128} e \texttt{Nterm512}.
+    \item \textbf{Módulo C (Contagem e Recorrências):} determinar combinações de terminais, pares ordenados bifurcação--terminal, verificar inclusão--exclusão sobre raios e comprimentos 3D em \texttt{Nterm128}, deduzir e resolver recorrências lineares entre os seis modelos (C2.1--C2.4).
+    \item \textbf{Módulo D (Relações e Propriedades):} representar a relação pai--filho $\mathcal{R}$ em lista e matriz $32\times 32$ para \texttt{Nterm016}, investigar suas propriedades e a função $p$, construir o fecho transitivo $\mathcal{R}^+$ por ponto fixo, estudar a ordem parcial $\preceq$ e formalizar a equivalência modular $\sim$.
+    \item \textbf{Módulo E (Integração e Testes):} disponibilizar executável de linha de comando reproduzível com exportação tabular e verificação automática dos sete testes mínimos de aceitação (T1--T7).
+\end{itemize}
+
+\subsection{Premissas e considerações iniciais}
+
+Os arquivos de entrada (\texttt{dados\_modelos3D/}) estão em formato VTK ASCII \texttt{DATASET POLYDATA}, cujos cabeçalhos não declaram unidades físicas. Todas as medidas de comprimento e raio são mantidas nas unidades originais dos arquivos. Além disso, distingue-se rigorosamente \emph{ponto} (vértice $p \in V$), \emph{segmento} (conexão orientada $(u,v) \in E$) e \emph{terminal} (ponto distal sem conexões de saída).
+
+\subsection{Ferramentas utilizadas}
+
+Durante o desenvolvimento, validação e documentação deste projeto foram utilizadas as seguintes ferramentas:
+\begin{itemize}
+    \item[-] \textit{Linguagem C (padrão C11)}: utilizada na implementação modular de todos os módulos, usando apenas vetores, matrizes, estruturas simples, laços e funções.
+    \item[-] \textit{GCC e Make}: compilação com verificação estrita de avisos (\texttt{-Wall -Wextra -O2}) e automação da execução e dos testes.
+    \item[-] \textit{Biblioteca padrão C e \texttt{math.h}}: rotinas de entrada/saída, ordenação (\texttt{qsort}) e cálculo de raiz quadrada (\texttt{sqrt}).
+    \item[-] \textit{Visual Studio Code}: ambiente de edição e organização do código-fonte.
+    \item[-] \textit{Overleaf / \LaTeX}: ambiente de formatação e documentação do relatório técnico.
+    \item[-] \textit{Ferramentas de Inteligência Artificial}: empregadas como apoio na revisão do texto e na organização do relatório, com conferência integral dos resultados pelos integrantes.
+\end{itemize}
+
+\subsection{Instruções de compilação e execução}
+
+O projeto não depende de caminhos absolutos e compila diretamente a partir do \texttt{Makefile} na raiz:
+
+\begin{caixacmd}{Compilando o projeto}
+    \texttt{make} \quad (equivalente a \texttt{gcc -std=c11 -Wall -Wextra -O2 -Isrc src/*.c -o cco\_explorer -lm})
+\end{caixacmd}
+
+Para executar a análise completa dos seis modelos e gerar todos os resultados em \texttt{resultados/}, ou consultar um modelo específico e rodar os testes T1--T7:
+
+\begin{caixacmd}{Executando o programa e os testes}
+    \texttt{./cco\_explorer --entrada dados\_modelos3D --todos --saida resultados}\\
+    \texttt{./cco\_explorer --entrada dados\_modelos3D --modelo tree3D\_Nterm016.vtk}\\
+    \texttt{make test}
+\end{caixacmd}
+
+\section{Desenvolvimento e Modelagem Discreta}
+
+O código-fonte foi modularizado em arquivos simples na pasta \texttt{src/}: \texttt{vtk.c/.h} (Módulo A), \texttt{modulo\_a.c}, \texttt{modulo\_b.c}, \texttt{modulo\_c.c}, \texttt{modulo\_d.c} e \texttt{main.c} (Módulo E), além da suíte \texttt{tests/test\_cco\_explorer.c}.
+
+\subsection{Módulo A: Geometria 3D e Validação Topológica}
+
+Para cada segmento $s_i$ com extremos $P_{u_i} = (x_u, y_u, z_u)$ e $P_{v_i} = (x_v, y_v, z_v)$, o módulo \texttt{src/vtk.c} calcula o comprimento euclidiano 3D e o ponto médio:
+\begin{equation}
+  \ell_i = \sqrt{(x_v - x_u)^2 + (y_v - y_u)^2 + (z_v - z_u)^2}, \qquad
+  M_i = \left(\frac{x_u + x_v}{2},\ \frac{y_u + y_v}{2},\ \frac{z_u + z_v}{2}\right).
+\end{equation}
+
+Na validação estrutural, verificam-se todos os índices de \texttt{LINES} no intervalo $[0, |V|-1]$, a correspondência exata com \texttt{CELL\_DATA} (\texttt{raio}) e a classificação de cada ponto por meio de contadores simples de grau de entrada e saída (Código~\ref{lst:topo}). Constatou-se nos seis arquivos que o ponto $0$ possui entrada $0$ e saída $1$ (não sendo contado como bifurcação), cada bifurcação possui entrada $1$ e saída $2$, cada terminal possui entrada $1$ e saída $0$, e nenhum ponto apresenta mais de uma entrada.
+
+\begin{lstlisting}[caption={Classificação estrutural de entrada, terminais e bifurcações (\texttt{src/vtk.c})}, label={lst:topo}]
+for (int p = 0; p < n_pts; p++) {
+    int in = m->grau_entrada[p];
+    int out = m->grau_saida[p];
+    if (in > m->max_grau_entrada) m->max_grau_entrada = in;
+    if (in == 0 && out == 1) {
+        m->n_entradas++;
+        m->ponto_entrada = p;
+    } else if (in == 1 && out == 0) {
+        m->n_terminais++;
+    } else if (in == 1 && out == 2) {
+        m->n_bifurcacoes++;
+    } else {
+        m->n_outros++;
+    }
+}
+\end{lstlisting}
+
+Como saída tabular de atributos por segmento, exportou-se \texttt{resultados/segmentos\_Nterm128.csv} (255 linhas com \texttt{id, u, v, raio, comprimento\_3d, mx, my, mz}), escolhido por ser o modelo de referência para os Módulos B e C. A Tabela~\ref{tab:modA} consolida os seis modelos em confronto com a Tabela 1 do enunciado, e a Figura~\ref{fig:modelos} exibe duas visualizações ilustrativas fornecidas apenas como apoio visual.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Tabela consolidada dos seis modelos VTK processados pelo Módulo A.}
+  \label{tab:modA}
+  \begin{tabular}{lcccccccc}
+    \toprule
+    \textbf{Arquivo VTK} & $N_{\text{term}}$ & $|V|$ & $|E|$ & $T$ & $B$ & \textbf{Entrada} & $\overline{\ell}$ & $\overline{r}$ \\
+    \midrule
+    \texttt{tree3D\_Nterm016.vtk} & 16  & 32   & 31   & 16  & 15  & 0 & 0,0122457 & 0,3693030 \\
+    \texttt{tree3D\_Nterm032.vtk} & 32  & 64   & 63   & 32  & 31  & 0 & 0,0094749 & 0,3685469 \\
+    \texttt{tree3D\_Nterm064.vtk} & 64  & 128  & 127  & 64  & 63  & 0 & 0,0072199 & 0,3614385 \\
+    \texttt{tree3D\_Nterm128.vtk} & 128 & 256  & 255  & 128 & 127 & 0 & 0,0054043 & 0,3533890 \\
+    \texttt{tree3D\_Nterm256.vtk} & 256 & 512  & 511  & 256 & 255 & 0 & 0,0040902 & 0,2921103 \\
+    \texttt{tree3D\_Nterm512.vtk} & 512 & 1024 & 1023 & 512 & 511 & 0 & 0,0030967 & 0,2415209 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.43\textwidth]{../dados_modelos3D/tree3D_Nterm016_tube.png}\hspace{0.25cm}
+  \includegraphics[width=0.43\textwidth]{../dados_modelos3D/tree3D_Nterm128_tube.png}
+  \caption{Apoio visual fornecido em \texttt{dados\_modelos3D/}: modelos com 16 terminais (esquerda) e 128 terminais (direita). Todos os números do relatório foram calculados diretamente dos arquivos VTK.}
+  \label{fig:modelos}
+\end{figure}
+
+\subsection{Módulo B: Teoria dos Números (Parte B0 e Trilha 1)}
+
+Para \texttt{tree3D\_Nterm128.vtk} ($|E|=255$, $i \in \{0,\dots,254\}$), definiram-se as classes $C_j = \{i : i \equiv j \pmod 7\}$ para $j \in \{0,\dots,6\}$ (Tabela~\ref{tab:b0}). Como cada índice $i$ produz um único resto módulo $7$, tem-se $C_j \cap C_k = \varnothing$ ($j \neq k$) e $\sum_{j=0}^6 |C_j| = 3\cdot 37 + 4\cdot 36 = 255 = |E|$. Pelo \textbf{Princípio da Casa dos Pombos}, ao menos uma classe possui tamanho mínimo $\lceil 255/7 \rceil = 37$, limite confirmado nos dados ($\max_j |C_j| = 37$ em $C_0, C_1, C_2$).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Partição modular $i \equiv j \pmod 7$ em \texttt{tree3D\_Nterm128.vtk}.}
+  \label{tab:b0}
+  \begin{tabular}{cccc}
+    \toprule
+    \textbf{Classe $C_j$} & \textbf{Cardinalidade $|C_j|$} & \textbf{Comprimento médio $\overline{\ell}$} & \textbf{Raio médio $\overline{r}$} \\
+    \midrule
+    $C_0$ ($i \equiv 0 \pmod 7$) & 37 & 0,0056303 & 0,3598242 \\
+    $C_1$ ($i \equiv 1 \pmod 7$) & 37 & 0,0051181 & 0,3376850 \\
+    $C_2$ ($i \equiv 2 \pmod 7$) & 37 & 0,0048016 & 0,3679505 \\
+    $C_3$ ($i \equiv 3 \pmod 7$) & 36 & 0,0063859 & 0,3472659 \\
+    $C_4$ ($i \equiv 4 \pmod 7$) & 36 & 0,0050498 & 0,3646519 \\
+    $C_5$ ($i \equiv 5 \pmod 7$) & 36 & 0,0052339 & 0,3681132 \\
+    $C_6$ ($i \equiv 6 \pmod 7$) & 36 & 0,0056286 & 0,3280848 \\
+    \midrule
+    \textbf{Soma / Limite} & \textbf{255} ($\max=37 \ge 37$) & --- & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Na \textbf{Parte B1 (Trilha 1 -- Algoritmo de Euclides e Teorema Chinês do Resto)}, resolveu-se o sistema:
+\begin{equation}
+  i \equiv 1 \pmod 4, \qquad i \equiv 2 \pmod 5.
+\end{equation}
+Pelo Algoritmo de Euclides, $5 = 1\cdot 4 + 1 \implies \operatorname{mdc}(4,5)=1$. Da identidade de Bézout $4(-1) + 5(1) = 1$, tem-se $4^{-1} \equiv 4 \pmod 5$. Substituindo $i = 1 + 4k$ na segunda congruência, obtém-se $4k \equiv 1 \pmod 5 \implies k \equiv 4 \pmod 5$, logo $i \equiv 1 + 4\cdot 4 = 17 \pmod{20}$. O Código~\ref{lst:tcr} mostra o cálculo do TCR e a verificação de coincidência entre filtragem direta e equivalente, cujos resultados constam na Tabela~\ref{tab:tcr}.
+
+\begin{lstlisting}[caption={Resolução pelo TCR e comparação das consultas (\texttt{src/modulo\_b.c})}, label={lst:tcr}]
+int x = 0, y = 0;
+euclides_estendido(m1, m2, &x, &y); /* 4*x + 5*y = 1 */
+int inv_m1_mod_m2 = ((x % m2) + m2) % m2;
+int diff = (((a2 - a1) % m2) + m2) % m2;
+int k = (inv_m1_mod_m2 * diff) % m2;
+int M = m1 * m2; /* 20 */
+out->resto_equiv = (a1 + m1 * k) % M; /* 17 */
+
+for (int i = 0; i < m->n_segmentos; i++) {
+    int id = m->segmentos[i].id;
+    int cond_direta = ((id % 4) == 1) && ((id % 5) == 2);
+    int cond_equiv = ((id % M) == out->resto_equiv);
+    if (cond_direta != cond_equiv) coincidem = 0;
+    /* ... contabiliza medias de comprimento e raio ... */
+}
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Resultados da Trilha 1 ($i \equiv 17 \pmod{20}$) em \texttt{Nterm128} e \texttt{Nterm512}.}
+  \label{tab:tcr}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Modelo} & $|E|$ & \textbf{Qtd. direta} & \textbf{Qtd. equiv.} & \textbf{Comprimento médio} & \textbf{Raio médio} \\
+    \midrule
+    \texttt{tree3D\_Nterm128.vtk} & 255  & 12 & 12 & 0,0053267 & 0,3588772 \\
+    \texttt{tree3D\_Nterm512.vtk} & 1023 & 51 & 51 & 0,0033259 & 0,2423017 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Critério de pertinência:} como $i$ é apenas um rótulo posicional atribuído na ordem de leitura do bloco \texttt{LINES}, as partições modulares servem para consulta e conferência determinística, sem implicar qualquer propriedade fisiológica ou biológica especial às classes obtidas.
+
+\subsection{Módulo C: Análise Combinatória e Relações de Recorrência}
+
+\textbf{Técnicas de contagem (C1):} nos seis modelos, verifica-se estruturalmente que $B = T - 1$, $|V| = 2T$ e $|E| = 2T - 1 = B + T$.
+\begin{itemize}
+    \item \textbf{Seleção de 2 terminais (C1.2):} sem ordem e sem repetição, usa-se $\binom{T}{2} = \frac{T(T-1)}{2}$, resultando em $\binom{16}{2} = 120$ (\texttt{Nterm016}) e $\binom{128}{2} = 8128$ (\texttt{Nterm128}).
+    \item \textbf{Pares ordenados $(b, t)$ (C1.3):} pelo Princípio Multiplicativo ($B \times T$), obtêm-se $15 \times 16 = 240$ pares em \texttt{Nterm016} e $127 \times 128 = 16256$ pares em \texttt{Nterm128}.
+    \item \textbf{Inclusão--exclusão 3D (C1.4):} em \texttt{Nterm128} ($|E|=255$), as medianas são $r_{\text{med}} = 0{,}2846929$ e $\ell_{\text{med}} = 0{,}0053098$. Para $A = \{i : r_i \ge r_{\text{med}}\}$ e $B = \{i : \ell_i \ge \ell_{\text{med}}\}$, o programa calculou $|A| = 128$, $|B| = 128$, $|A \cap B| = 42$ e $|A \cup B| = 128 + 128 - 42 = 214$. Apenas $42$ segmentos ($16{,}5\%$) superam ambas as medianas simultaneamente, refletindo o fato geométrico de que ramos proximais calibrosos costumam ser curtos entre bifurcações, enquanto ramos distais finos são frequentemente mais longos.
+\end{itemize}
+
+\textbf{Recorrências e validação (C2):} para $N_{\text{term}} = 16\cdot 2^k$ ($k = 0,\dots,5$), o número de segmentos satisfaz $e_0 = 31$ e $e_k = 2e_{k-1} + 1$.
+\begin{itemize}
+    \item \textbf{Por iteração/substituição (C2.2):} $e_k = 2^k e_0 + \sum_{j=0}^{k-1} 2^j = 31\cdot 2^k + (2^k - 1) = 32\cdot 2^k - 1$.
+    \item \textbf{Pela equação característica (C2.3):} a homogênea $r - 2 = 0$ fornece $e_k^{(h)} = c\cdot 2^k$; a solução particular constante $d = 2d + 1$ dá $d = -1$; com $e_0 = 31$, obtém-se $c = 32$ e $e_k = 32\cdot 2^k - 1$.
+    \item \textbf{Segunda relação (C2.4):} as bifurcações obedecem a $B_0 = 15$, $B_k = 2B_{k-1} + 1 \implies B_k = 16\cdot 2^k - 1$, junto a $B = T - 1$ e $|V| = 2T$ (assumindo manutenção da topologia de árvore binária com entrada única e sem ciclos).
+\end{itemize}
+A Tabela~\ref{tab:c2} confronta exatamente as expressões deduzidas com os seis arquivos VTK.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Confronto entre recorrências deduzidas e valores reais dos seis arquivos VTK.}
+  \label{tab:c2}
+  \begin{tabular}{ccccccccc}
+    \toprule
+    $k$ & $N_{\text{term}}$ & $|V|_{\text{real}}$ & $e_{k,\text{real}}$ & $2e_{k-1}+1$ & $32\cdot 2^k - 1$ & $B_{k,\text{real}}$ & $16\cdot 2^k - 1$ & $T_{\text{real}}$ \\
+    \midrule
+    0 & 16  & 32   & 31   & 31   & 31   & 15  & 15  & 16  \\
+    1 & 32  & 64   & 63   & 63   & 63   & 31  & 31  & 32  \\
+    2 & 64  & 128  & 127  & 127  & 127  & 63  & 63  & 64  \\
+    3 & 128 & 256  & 255  & 255  & 255  & 127 & 127 & 128 \\
+    4 & 256 & 512  & 511  & 511  & 511  & 255 & 255 & 256 \\
+    5 & 512 & 1024 & 1023 & 1023 & 1023 & 511 & 511 & 512 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Módulo D: Relações, Fecho Transitivo e Ordem Parcial}
+
+Em \texttt{Nterm016} ($V = \{0,\dots,31\}$), definiu-se $\mathcal{R} = \{(u,v) \in V \times V : \text{existe segmento de } u \text{ para } v\}$, com $|\mathcal{R}| = 31$ pares, $\operatorname{dom}(\mathcal{R}) = \{0, 2, 4, \dots, 30\}$ ($16$ pontos) e $\operatorname{im}(\mathcal{R}) = V \setminus \{0\}$ ($31$ pontos), gerando a lista completa e a matriz booleana $A = [a_{uv}]_{32\times 32}$ em \texttt{resultados/modulo\_d\_matriz\_A\_Nterm016.csv}.
+
+\begin{itemize}
+    \item \textbf{Propriedades de $\mathcal{R}$ e $\mathcal{R}^{-1}$ (D3):} $\mathcal{R}$ não é reflexiva ($(0,0) \notin \mathcal{R}$), não é simétrica ($(0,6) \in \mathcal{R}$ e $(6,0) \notin \mathcal{R}$), é antissimétrica (sem ciclos dirigidos) e não é transitiva ($(0,6),(6,12) \in \mathcal{R}$, mas $(0,12) \notin \mathcal{R}$). A inversa $\mathcal{R}^{-1}$ (relação filho--pai) preserva as mesmas propriedades.
+    \item \textbf{Função associada $p : V \setminus \{0\} \to V$ (D4):} todo $v \in \{1,\dots,31\}$ possui exatamente $\text{grau\_entrada}(v) = 1$, garantindo existência e unicidade do pai; logo $p$ é uma função bem definida (não injetiva, pois $p(12)=p(18)=6$, nem sobrejetiva em $V$).
+    \item \textbf{Fecho $\mathcal{R}^+$ e ordem parcial $\preceq$ (D5):} pelo laço iterativo de ponto fixo (Código~\ref{lst:fecho}), $\mathcal{R}^+$ estabilizou em $3$ iterações com $179$ pares ($31$ diretos + $148$ indiretos, ex.: $(0,12)$ e $(0,25)$). Unindo a diagonal $\{(v,v)\}$, obtém-se $\preceq = \mathcal{R}^+ \cup \{(v,v)\}$, que é reflexiva, antissimétrica e transitiva (ordem parcial), mas não total, pois há pares incomparáveis como $(1,3)$ e $(12,18)$.
+    \item \textbf{Equivalência modular (D6):} em $S = \{0,\dots,254\}$ de \texttt{Nterm128}, $i \sim j \iff i \equiv j \pmod 7$ ($7 \mid (i-j)$) é reflexiva ($7 \mid 0$), simétrica ($7 \mid (i-j) \implies 7 \mid (j-i)$) e transitiva ($7 \mid (i-j) \land 7 \mid (j-k) \implies 7 \mid (i-k)$), gerando exatamente as classes $C_0, \dots, C_6$ do Módulo B0.
+\end{itemize}
+
+\begin{lstlisting}[caption={Construção do fecho transitivo $\mathcal{R}^+$ por ponto fixo (\texttt{src/modulo\_d.c})}, label={lst:fecho}]
+int alterou = 1;
+while (alterou) {
+    alterou = 0;
+    out->iteracoes_fecho++;
+    for (int u = 0; u < n; u++) {
+        for (int v = 0; v < n; v++) {
+            if (out->Rplus[u][v]) {
+                for (int w = 0; w < n; w++) {
+                    if (out->Rplus[v][w] && !out->Rplus[u][w]) {
+                        out->Rplus[u][w] = 1;
+                        alterou = 1;
+                    }
+                }
+            }
+        }
+    }
+}
+\end{lstlisting}
+
+\section{Experimentos, Discussão e Resultados}
+
+\subsection{Integração CLI e Resumo Matemático (Módulo E)}
+
+A execução de \texttt{./cco\_explorer --entrada dados\_modelos3D --modelo tree3D\_Nterm016.vtk} produz o resumo padronizado exigido na Seção 8.2:
+
+\begin{caixacmd}{Saída do Resumo Matemático (Nterm016)}
+\scriptsize\ttfamily
+\begin{tabular}{@{}ll@{}}
+\multicolumn{2}{@{}l@{}}{CCO EXPLORER -- RESUMO MATEMATICO} \\
+Arquivo: & tree3D\_Nterm016.vtk \\
+Pontos (V): & 32 \\
+Segmentos (E): & 31 \\
+Terminais (T): & 16 \\
+Bifurcacoes (B): & 15 \\
+Ponto de entrada: & 0 \\
+Matriz da relacao: & 32 x 32 (31 entradas iguais a 1) \\
+Comprimentos 3D: & min=0.0012389, medio=0.0122457, max=0.0257449 \\
+Raios por segmento: & min=0.2261241, medio=0.3693030, max=0.6870107 \\
+Relacao pai-filho: & 31 pares ordenados (ex.: (0,6), (6,12)) \\
+Recorrencia entre modelos: & e\_k = 2*e\_\{k-1\} + 1 (e\_0=31) => e\_k = 32*2\^{}k - 1 \\
+Consulta modular (mod 7): & |C0..C6| = [5,5,5,4,4,4,4] (soma=31) \\
+Trilha 1 (TCR mod 20==17): & 1 segmentos | l\_med=0.0092221 | r\_med=0.3478156 \\
+Validacao: & OK
+\end{tabular}
+\end{caixacmd}
+
+Todos os sete testes mínimos de aceitação foram verificados automaticamente pelo programa de testes (\texttt{make test}), resumidos na Tabela~\ref{tab:testes}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Resultados dos testes mínimos de aceitação (T1--T7).}
+  \label{tab:testes}
+  \begin{tabular}{clp{10cm}}
+    \toprule
+    \textbf{Teste} & \textbf{Status} & \textbf{Evidência verificada} \\
+    \midrule
+    T1 & PASSOU & Leitura e validação estrutural dos 6 VTK originais sem edição manual. \\
+    T2 & PASSOU & Totais $|V|$, $|E|$, $T$, $B$ e entrada $0$ idênticos à Tabela 1 do enunciado. \\
+    T3 & PASSOU & Matriz de \texttt{Nterm016} $32 \times 32$ com $31$ entradas iguais a $1$. \\
+    T4 & PASSOU & Fecho $\mathcal{R}^+$ ($179$ pares; $148$ indiretos) e ordem parcial $\preceq$ com par $(1,3)$ incomparável. \\
+    T5 & PASSOU & Inclusão--exclusão em \texttt{Nterm128}: $214 = 128 + 128 - 42$. \\
+    T6 & PASSOU & Recorrências $e_k = 32\cdot 2^k - 1$ e $B_k = 16\cdot 2^k - 1$ batem com os 6 modelos. \\
+    T7 & PASSOU & Partição $\bmod 7$ soma $255$ ($\max=37\ge 37$) e Trilha 1 coincide em \texttt{Nterm128} ($12$) e \texttt{Nterm512} ($51$). \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Respostas Fundamentadas às Questões de Discussão (Q1--Q5)}
+
+\begin{enumerate}
+    \item \textbf{Q1 (Coordenadas 3D, conjunto $V$ e relação $\mathcal{R}$):} as coordenadas $(x,y,z)$ descrevem o aspecto \emph{métrico} espacial ($\ell_i$ e $M_i$); $V$ fornece a indexação discreta dos vértices; e $\mathcal{R} \subseteq V \times V$ representa a \emph{topologia orientada}, independente de rotações ou translações em $\mathbb{R}^3$.
+    \item \textbf{Q2 (Propriedades de $\mathcal{R}$ vs.\ ancestralidade):} $\mathcal{R}$ é antirreflexiva, antissimétrica e não transitiva. Ao passar para $\mathcal{R}^+$ surge a \emph{transitividade} (caminhos de qualquer comprimento), e com a diagonal em $\preceq$ surge a \emph{reflexividade}, formando uma ordem parcial.
+    \item \textbf{Q3 (Relações estruturais observadas e hipóteses):} observou-se $B = T - 1$, $|V| = 2T$ e $|E| = 2T - 1$ nos seis modelos, justificadas por haver uma entrada única com saída $1$, bifurcações estritamente binárias ($\text{in}=1, \text{out}=2$), terminais sem saídas e ausência de ciclos ou fusões ($\max \text{grau\_entrada}=1$).
+    \item \textbf{Q4 (Alcance e limites da recorrência):} a recorrência permite prever com exatidão as contagens globais ao dobrar $N_{\text{term}}$ na coleção, mas não prova que os mesmos segmentos geométricos persistam entre arquivos distintos nem representa crescimento fisiológico temporal por níveis.
+    \item \textbf{Q5 (Utilidade computacional vs.\ significado fisiológico):} os agrupamentos $\bmod 7$ e $\bmod 20$ garantem consultas reprodutíveis e balanceamento ($37$ vs.\ $36$ elementos), porém não possuem significado fisiológico automático porque o índice $i$ depende apenas da ordem de escrita em \texttt{LINES}.
+\end{enumerate}
+
+\section{Considerações Finais}
+
+O desenvolvimento do \emph{CCO Explorer} em C11 demonstrou que conceitos fundamentais de programação estruturada (vetores, matrizes, laços e funções simples) são suficientes para validar e analisar redes vasculares tridimensionais reais sob os quatro eixos de Matemática Discreta II~\cite{rosen2009}. Como limitações do escopo, permanecem a ausência de unidades físicas explícitas nos cabeçalhos VTK e a restrição da matriz booleana densa ao menor modelo (\texttt{Nterm016}), preservando eficiência e clareza. Todos os entregáveis exigidos foram verificados e empacotados de forma reprodutível.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

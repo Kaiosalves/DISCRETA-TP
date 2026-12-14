@@ -1,0 +1,109 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=2.5cm,right=2.5cm,marginparwidth=1.75cm]{geometry}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={CCO Explorer - BCC102 Matematica Discreta II},
+    pdfpagemode=FullScreen
+}
+
+\definecolor{verde}{rgb}{0.25,0.5,0.35}
+\definecolor{jpurple}{rgb}{0.5,0,0.35}
+\definecolor{caixafundo}{RGB}{245,246,248}
+\definecolor{caixaborda}{RGB}{64,64,64}
+
+\lstset{
+  language=C,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{jpurple}\bfseries,
+  stringstyle=\color{red},
+  commentstyle=\color{verde},
+  morecomment=[s][\color{blue}]{/**}{*/},
+  extendedchars=true,
+  showspaces=false,
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny,
+  breaklines=true,
+  backgroundcolor=\color{cyan!10},
+  breakautoindent=true,
+  captionpos=b,
+  xleftmargin=0pt,
+  tabsize=4
+}
+
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Lista de Códigos Fonte}
+
+% Caixa estilizada equivalente ao tcolorbox usando apenas xcolor/LaTeX base
+\newsavebox{\caixacmdbox}
+\newenvironment{caixacmd}[1]{%
+  \par\medskip\noindent%
+  \def\caixacmdtitulo{#1}%
+  \begin{lrbox}{\caixacmdbox}%
+  \begin{minipage}{\dimexpr\linewidth-14pt\relax}\small%
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \setlength{\fboxsep}{0pt}%
+  \fcolorbox{caixaborda}{caixafundo}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}%
+      \colorbox{caixaborda}{%
+        \parbox{\dimexpr\linewidth-12pt\relax}{%
+          \vspace{2pt}\hspace{4pt}\textcolor{white}{\textbf{\small \caixacmdtitulo}}\vspace{2pt}%
+        }%
+      }\par%
+      \vspace{5pt}\hspace{6pt}\usebox{\caixacmdbox}\vspace{5pt}%
+    \end{minipage}%
+  }\par\medskip%
+}
+
+\newcommand{\CAPA}[5]{
+    \begin{titlepage}
+      \vfill
+      \begin{center}
+        {\large Universidade Federal de Ouro Preto - UFOP}\\[0.2cm]
+        {\large Instituto de Ciências Exatas e Biológicas - ICEB}\\[0.2cm]
+        {\large Departamento de Computação - DECOM}\\[0.2cm]
+        {\large Ciência da Computação}
+      \end{center}
+      \vfill\vfill
+      \begin{center}
+        {\Huge #1}\\[0.4cm]
+        {\Large #2}
+      \end{center}
+      \vfill
+      \begin{center}
+        {\large #3}\\[0.25cm]
+        {\large #4}\\[0.25cm]
+        {\large #5}\\[0.5cm]
+        {\large Professor: Rafael A. B. de Queiroz}
+      \end{center}
+      \vfill\vfill
+      \begin{center}
+        {\large Ouro Preto\\Dezembro de 2026}
+      \end{center}
+    \end{titlepage}
+    \clearpage
+    \tableofcontents
+    \listoffigures
+    \listoftables
+    \lstlistoflistings
+    \clearpage
+}

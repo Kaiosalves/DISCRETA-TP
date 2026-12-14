@@ -20,6 +20,7 @@ Implementação em **C (padrão C11)** para leitura, validação e análise mate
 .
 ├── Makefile
 ├── README.md
+├── CONTRIBUICOES.md         # Registro de contribuições dos integrantes
 ├── src/
 │   ├── vtk.h / vtk.c        # Leitura VTK, geometria 3D (A1-A2) e validação topológica (A3-A4)
 │   ├── modulos.h            # Estruturas e protótipos dos módulos A, B, C e D
@@ -32,7 +33,9 @@ Implementação em **C (padrão C11)** para leitura, validação e análise mate
 │   └── test_cco_explorer.c  # Verificação automatizada dos testes de aceitação T1-T7
 ├── resultados/              # Saídas em CSV e TXT geradas pelo programa e pelos testes
 └── relatorio/
-    ├── relatorio_cco_explorer.tex
+    ├── main.tex
+    ├── setup.tex
+    ├── refs.bib
     └── relatorio_cco_explorer.pdf
 ```
 
